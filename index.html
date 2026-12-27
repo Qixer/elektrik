@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор электрика</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pyodide@0.26.4/pyodide.js"></script>
+<style>
+body{margin:0;padding:20px 16px;background:#14181c;color:#eef1f4;font:16px system-ui,sans-serif}
+main{max-width:420px;margin:auto}h1{font-size:22px;margin:0 0 16px}
+label{display:block;margin:12px 0 4px;color:#9aa7b3;font-size:14px}
+input,select,button{width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #34404a;background:#1d242a;color:inherit;font:inherit}
+button{margin-top:18px;background:#ffc21a;color:#14181c;border:0;font-weight:700}
+button:disabled{opacity:.5}
+#out{margin-top:18px;line-height:1.9}#out b{color:#ffc21a;font-size:19px}
+small{display:block;margin-top:18px;color:#9aa7b3}
+</style>
+<main>
+<h1>⚡ Калькулятор электрика</h1>
+<label for="p">Мощность, кВт</label><input id="p" type="text" inputmode="decimal" value="3,5">
+<label for="ph">Сеть</label><select id="ph"><option value="1">1 фаза, 230 В</option><option value="3">3 фазы, 400 В</option></select>
+<label for="t">Линия</label><select id="t"><option value="socket">Розетки и техника</option><option value="light">Освещение</option></select>
+<label for="l">Длина линии, м</label><input id="l" type="text" inputmode="decimal" value="20">
+<label for="c">cos φ</label><input id="c" type="text" inputmode="decimal" value="0,95">
+<button id="go" disabled>Загружаю Python…</button>
+<div id="out" aria-live="polite"></div>
+<small>Медный кабель, допустимые токи по ПУЭ (в воздухе), падение напряжения до 4 %. Это предварительный расчёт: учитывайте способ прокладки и проверяйте по проекту. Работы выполняйте при отключённом напряжении.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id), num=id=>parseFloat($(id).value.replace(',','.'))||0;
+window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
+(async()=>{
+  try{
+    const py=await loadPyodide();
+    py.runPython(await (await fetch('calc.py')).text());
+    const calc=py.globals.get('calc');
+    $('go').disabled=false;$('go').textContent='Рассчитать';
+    $('go').onclick=()=>{
+      const r=JSON.parse(calc(num('p'),+$('ph').value,num('l'),num('c'),$('t').value));
+      $('out').innerHTML=r.error?r.error:`Ток: <b>${r.current} А</b><br>Кабель: <b>${r.section} мм²</b> (медь)<br>Автомат: <b>C${r.breaker}</b><br>Падение напряжения: <b>${r.drop} %</b>`;
+    };
+  }catch(e){$('go').textContent='Не загрузилось. Откройте заново';}
+})();
+</script>
+</html>
