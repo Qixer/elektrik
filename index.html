@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Калькулятор электрика</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pyodide@0.26.4/pyodide.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="py/pyodide.js"></script>
 <style>
 body{margin:0;padding:20px 16px;background:#14181c;color:#eef1f4;font:16px system-ui,sans-serif}
 main{max-width:420px;margin:auto}h1{font-size:22px;margin:0 0 16px}
@@ -31,7 +31,7 @@ const $=id=>document.getElementById(id), num=id=>parseFloat($(id).value.replace(
 window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
 (async()=>{
   try{
-    const py=await loadPyodide();
+    const py=await loadPyodide({indexURL:"py/"});
     py.runPython(await (await fetch('calc.py')).text());
     const calc=py.globals.get('calc');
     $('go').disabled=false;$('go').textContent='Рассчитать';
@@ -39,7 +39,7 @@ window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
       const r=JSON.parse(calc(num('p'),+$('ph').value,num('l'),num('c'),$('t').value));
       $('out').innerHTML=r.error?r.error:`Ток: <b>${r.current} А</b><br>Кабель: <b>${r.section} мм²</b> (медь)<br>Автомат: <b>C${r.breaker}</b><br>Падение напряжения: <b>${r.drop} %</b>`;
     };
-  }catch(e){$('go').textContent='Не загрузилось. Откройте заново';}
+  }catch(e){$('go').textContent='Не загрузилось. Откройте заново';$('out').textContent=String(e).slice(0,200);}
 })();
 </script>
 </html>
